@@ -1,0 +1,277 @@
+/* Renewly design tokens - the approved minimal system, extended with the four
+   optional accents from the Appearance screen. Light is the default; dark
+   applies from the resolved color mode (system resolves in themes.js).
+   Only this file defines colour. styles.css consumes it. */
+
+:root {
+	/* ---- primitives: cool grey ramp, hue 210 ---- */
+	--grey-50: #f8fafc;
+	--grey-100: #f1f5f8;
+	--grey-200: #e3e8ee;
+	--grey-300: #ccd4db;
+	--grey-400: #9aa6b1;
+	--grey-500: #6d7a88;
+	--grey-600: #525e6b;
+	--grey-700: #394551;
+	--grey-800: #242e38;
+	--grey-900: #141c24;
+	--grey-950: #0c1218;
+	--grey-990: #060a0e;
+	--white: #ffffff;
+
+	/* ---- primitives: status ramps ---- */
+	--blue-100: #e2f1fd;
+	--blue-200: #bcdcfb;
+	--blue-300: #84bbf5;
+	--blue-400: #5196ec;
+	--blue-500: #2070df;
+	--blue-600: #1858bf;
+	--blue-700: #11429c;
+	--blue-800: #0c2e79;
+	--blue-900: #0f2457;
+	--green-100: #e2f8eb;
+	--green-300: #6ecf9b;
+	--green-500: #238b57;
+	--green-700: #166943;
+	--green-900: #0e3927;
+	--amber-100: #fef4cd;
+	--amber-300: #f5c747;
+	--amber-500: #da950b;
+	--amber-700: #8e550b;
+	--amber-900: #45270c;
+	--red-100: #fde7ea;
+	--red-300: #f17e88;
+	--red-500: #d02530;
+	--red-700: #9e1a1e;
+	--red-900: #521414;
+
+	/* ---- type ---- */
+	--font-ui: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--text-12: 12px;
+	--text-14: 14px;
+	--text-16: 16px;
+	--text-18: 18px;
+	--text-24: 24px;
+	--text-36: 36px;
+	--weight-regular: 400;
+	--weight-semibold: 600;
+
+	/* ---- space ---- */
+	--space-4: 4px;
+	--space-8: 8px;
+	--space-12: 12px;
+	--space-16: 16px;
+	--space-24: 24px;
+	--space-32: 32px;
+	--space-48: 48px;
+	--space-64: 64px;
+
+	/* ---- shape ---- */
+	--radius-control: 8px;
+	--radius-card: 12px;
+	--radius-full: 999px;
+
+	/* ---- elevation: light theme only ---- */
+	--shadow-1: 0 1px 3px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.24);
+	--shadow-2: 0 3px 6px rgb(0 0 0 / 0.15), 0 2px 4px rgb(0 0 0 / 0.12);
+	--shadow-3: 0 10px 20px rgb(0 0 0 / 0.15), 0 3px 6px rgb(0 0 0 / 0.1);
+	--shadow-4: 0 15px 25px rgb(0 0 0 / 0.15), 0 5px 10px rgb(0 0 0 / 0.05);
+	--shadow-5: 0 20px 40px rgb(0 0 0 / 0.2);
+	--inset: inset 0 2px 2px rgb(0 0 0 / 0.1);
+
+	/* ---- accents: brand blues, four derived to the same contrast ---- */
+	--accent-blue-light: #1858bf;
+	--accent-blue-dark: #5196ec;
+	--accent-blue-soft-light: #e2f1fd;
+	--accent-blue-soft-dark: #0f2457;
+	--accent-blue-ink-light: #0c2e79;
+	--accent-blue-ink-dark: #bcdcfb;
+	--accent-violet-light: #5233cc;
+	--accent-violet-dark: #a594f9;
+	--accent-violet-soft-light: #e4e2f6;
+	--accent-violet-soft-dark: #2e2f4a;
+	--accent-violet-ink-light: #39248f;
+	--accent-violet-ink-dark: #d7cffc;
+	--accent-green-light: #166943;
+	--accent-green-dark: #6ecf9b;
+	--accent-green-soft-light: #dde9e6;
+	--accent-green-soft-dark: #223c35;
+	--accent-green-ink-light: #0f4a2f;
+	--accent-green-ink-dark: #bee9d2;
+	--accent-rose-light: #ad1f42;
+	--accent-rose-dark: #f797af;
+	--accent-rose-soft-light: #efe0e6;
+	--accent-rose-soft-dark: #402f39;
+	--accent-rose-ink-light: #79162e;
+	--accent-rose-ink-dark: #fbd0db;
+	--accent-graphite-light: #141c24;
+	--accent-graphite-dark: #f1f5f8;
+	--accent-graphite-soft-light: #dddfe2;
+	--accent-graphite-soft-dark: #3e4449;
+	--accent-graphite-ink-light: #0e1419;
+	--accent-graphite-ink-dark: #f9fbfc;
+
+	/* ---- selected accent (default blue) ---- */
+	--accent-light: var(--accent-blue-light);
+	--accent-dark: var(--accent-blue-dark);
+	--accent-soft-light: var(--accent-blue-soft-light);
+	--accent-soft-dark: var(--accent-blue-soft-dark);
+	--accent-ink-light: var(--accent-blue-ink-light);
+	--accent-ink-dark: var(--accent-blue-ink-dark);
+}
+
+:root[data-accent='violet'] {
+	--accent-light: var(--accent-violet-light);
+	--accent-dark: var(--accent-violet-dark);
+	--accent-soft-light: var(--accent-violet-soft-light);
+	--accent-soft-dark: var(--accent-violet-soft-dark);
+	--accent-ink-light: var(--accent-violet-ink-light);
+	--accent-ink-dark: var(--accent-violet-ink-dark);
+}
+:root[data-accent='green'] {
+	--accent-light: var(--accent-green-light);
+	--accent-dark: var(--accent-green-dark);
+	--accent-soft-light: var(--accent-green-soft-light);
+	--accent-soft-dark: var(--accent-green-soft-dark);
+	--accent-ink-light: var(--accent-green-ink-light);
+	--accent-ink-dark: var(--accent-green-ink-dark);
+}
+:root[data-accent='rose'] {
+	--accent-light: var(--accent-rose-light);
+	--accent-dark: var(--accent-rose-dark);
+	--accent-soft-light: var(--accent-rose-soft-light);
+	--accent-soft-dark: var(--accent-rose-soft-dark);
+	--accent-ink-light: var(--accent-rose-ink-light);
+	--accent-ink-dark: var(--accent-rose-ink-dark);
+}
+:root[data-accent='graphite'] {
+	--accent-light: var(--accent-graphite-light);
+	--accent-dark: var(--accent-graphite-dark);
+	--accent-soft-light: var(--accent-graphite-soft-light);
+	--accent-soft-dark: var(--accent-graphite-soft-dark);
+	--accent-ink-light: var(--accent-graphite-ink-light);
+	--accent-ink-dark: var(--accent-graphite-ink-dark);
+}
+
+/* ---- semantic: light ---- */
+:root {
+	--bg: var(--grey-50);
+	--surface: var(--white);
+	--raised: var(--white);
+	--sunken: var(--grey-100);
+	--line: var(--grey-200);
+	--ink: var(--grey-900);
+	--ink-2: var(--grey-700);
+	--muted: var(--grey-600);
+	--icon: var(--grey-500);
+	--accent: var(--accent-light);
+	--accent-soft: var(--accent-soft-light);
+	--accent-ink: var(--accent-ink-light);
+	--on-accent: var(--white);
+	--positive: var(--green-700);
+	--negative: var(--red-700);
+	--warning: var(--amber-700);
+	--danger: var(--red-500);
+	--on-danger: var(--white);
+	--positive-soft: var(--green-100);
+	--positive-ink: var(--green-900);
+	--warning-soft: var(--amber-100);
+	--warning-ink: var(--amber-900);
+	--negative-soft: var(--red-100);
+	--negative-ink: var(--red-900);
+
+	/* legacy aliases still consumed by styles.css; kept so views not yet
+	   redesigned inherit the new palette instead of the old one */
+	--brand: var(--accent);
+	--brand-2: var(--accent);
+	--brand-ink: var(--on-accent);
+	--surface-2: var(--sunken);
+	--bg-soft: var(--sunken);
+	--success: var(--positive);
+	color-scheme: light;
+}
+
+/* ---- semantic: dark ---- */
+:root[data-color-mode='dark'] {
+	--bg: var(--grey-950);
+	--surface: var(--grey-900);
+	--raised: var(--grey-800);
+	--sunken: var(--grey-990);
+	--line: var(--grey-800);
+	--ink: var(--grey-100);
+	--ink-2: var(--grey-300);
+	--muted: var(--grey-400);
+	--icon: var(--grey-400);
+	--accent: var(--accent-dark);
+	--accent-soft: var(--accent-soft-dark);
+	--accent-ink: var(--accent-ink-dark);
+	--on-accent: var(--grey-950);
+	--positive: var(--green-300);
+	--negative: var(--red-300);
+	--warning: var(--amber-300);
+	--danger: var(--red-300);
+	--on-danger: var(--grey-950);
+	--positive-soft: var(--green-900);
+	--positive-ink: var(--green-100);
+	--warning-soft: var(--amber-900);
+	--warning-ink: var(--amber-100);
+	--negative-soft: var(--red-900);
+	--negative-ink: var(--red-100);
+	--shadow-1: none;
+	--shadow-2: none;
+	--shadow-3: none;
+	--shadow-4: none;
+	--shadow-5: none;
+	--inset: inset 0 2px 2px rgb(0 0 0 / 0.4);
+	/* raised = one step lighter, inset = one step darker */
+	--brand: var(--accent);
+	--brand-2: var(--accent);
+	--brand-ink: var(--on-accent);
+	--surface-2: var(--sunken);
+	--bg-soft: var(--sunken);
+	--success: var(--positive);
+	color-scheme: dark;
+}
+
+/* first paint, before themes.js resolves the system setting */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-color-mode='light']) {
+		--bg: var(--grey-950);
+		--surface: var(--grey-900);
+		--raised: var(--grey-800);
+		--sunken: var(--grey-990);
+		--line: var(--grey-800);
+		--ink: var(--grey-100);
+		--ink-2: var(--grey-300);
+		--muted: var(--grey-400);
+		--icon: var(--grey-400);
+		--accent: var(--accent-dark);
+		--accent-soft: var(--accent-soft-dark);
+		--accent-ink: var(--accent-ink-dark);
+		--on-accent: var(--grey-950);
+		--positive: var(--green-300);
+		--negative: var(--red-300);
+		--warning: var(--amber-300);
+		--danger: var(--red-300);
+		--on-danger: var(--grey-950);
+		--positive-soft: var(--green-900);
+		--positive-ink: var(--green-100);
+		--warning-soft: var(--amber-900);
+		--warning-ink: var(--amber-100);
+		--negative-soft: var(--red-900);
+		--negative-ink: var(--red-100);
+		--shadow-1: none;
+		--shadow-2: none;
+		--shadow-3: none;
+		--shadow-4: none;
+		--shadow-5: none;
+		--inset: inset 0 2px 2px rgb(0 0 0 / 0.4);
+		--brand: var(--accent);
+		--brand-2: var(--accent);
+		--brand-ink: var(--on-accent);
+		--surface-2: var(--sunken);
+		--bg-soft: var(--sunken);
+		--success: var(--positive);
+		color-scheme: dark;
+	}
+}

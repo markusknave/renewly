@@ -397,10 +397,10 @@ test('settings return defaults and merge patches', async () => {
     currency: 'PHP',
     timezone: 'Asia/Manila',
     reminderDays: [7, 3, 1],
-    theme: 'ivory',
-    font: 'poppins',
-    customAccent: '#6d4aff',
-    customBackground: '#f7f3ec',
+    colorMode: 'system',
+    accent: 'blue',
+    font: 'inter',
+    wallpaper: null,
     customCategories: [],
   });
   defaults.reminderDays.push(99);
@@ -411,10 +411,10 @@ test('settings return defaults and merge patches', async () => {
     currency: 'PHP',
     timezone: 'Asia/Manila',
     reminderDays: [1, 3],
-    theme: 'ivory',
-    font: 'poppins',
-    customAccent: '#6d4aff',
-    customBackground: '#f7f3ec',
+    colorMode: 'system',
+    accent: 'blue',
+    font: 'inter',
+    wallpaper: null,
     customCategories: [],
   });
   assert.deepEqual(await getSettings(db), saved);

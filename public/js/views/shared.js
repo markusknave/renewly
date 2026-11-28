@@ -53,6 +53,7 @@ const ICONS = {
 	plus: '<path d="M12 5v14M5 12h14"/>',
 	close: '<path d="M6 6l12 12M18 6 6 18"/>',
 	search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+	filter: '<path d="M4 7h16M7 12h10M10 17h4"/>',
 	edit: '<path d="M4 20h4l10-10-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
 	trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>',
 	download: '<path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M5 19h14"/>',
@@ -283,38 +284,7 @@ export function donut(categories, totalCents, caption = 'this month') {
 	</div>`;
 }
 
-export function legend(categories, totalCents) {
-	const rows = (categories || []).filter((category) => category.amountCents > 0).slice(0, 5);
-	if (!rows.length) return '<p class="muted small">No expenses yet in this period.</p>';
-	return `<ul class="legend">${rows
-		.map(
-			(row) => `<li><span class="legend-dot" style="--cat:${row.color}"></span>
-				<span class="legend-name">${esc(row.label)}</span>
-				<span class="legend-value">${esc(formatMoney(row.amountCents, 'PHP'))}</span>
-				<span class="legend-share">${Math.round(row.share)}%</span></li>`
-		)
-		.join('')}</ul>`;
-}
-
-export function sparkline(series, { width = 320, height = 64 } = {}) {
-	const points = (series || []).map((point) => Math.max(0, Number(point.amountCents) || 0));
-	if (!points.length) points.push(0);
-	const max = Math.max(1, ...points);
-	const step = points.length > 1 ? width / (points.length - 1) : width;
-	const coords = points.map((value, index) => {
-		const x = index * step;
-		const y = height - 6 - (value / max) * (height - 14);
-		return `${x.toFixed(1)},${y.toFixed(1)}`;
-	});
-	const line = `M${coords.join(' L')}`;
-	const area = `${line} L${width},${height} L0,${height} Z`;
-	return `<svg class="sparkline" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">
-		<path class="spark-area" d="${area}"/>
-		<path class="spark-line" d="${line}"/>
-	</svg>`;
-}
-
-export function progressBar(percent, color = 'var(--brand)') {
+export function progressBar(percent, color = 'var(--accent)') {
 	const value = Math.max(0, Math.min(100, Number(percent) || 0));
 	return `<div class="progress" role="progressbar" aria-valuenow="${Math.round(value)}" aria-valuemin="0" aria-valuemax="100" style="--pct:${value}%;--progress:${color}"><span></span></div>`;
 }

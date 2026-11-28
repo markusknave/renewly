@@ -4,7 +4,8 @@ import {
   normalizeCustomCategories,
 } from './lib/categories.js';
 import { INSTRUMENTS, instrumentFor } from './lib/cardThemes.js';
-import { DEFAULT_APPEARANCE, FONT_IDS, THEME_IDS, normalizeHex } from './lib/themes.js';
+import { ACCENT_IDS, COLOR_MODE_IDS, DEFAULT_APPEARANCE, FONT_IDS, migrateAppearance } from './lib/themes.js';
+import { sanitizeWallpaper } from './lib/wallpaper.js';
 import {
 	INTEREST_FREQUENCIES,
 	TRANSACTION_TYPES,
@@ -35,10 +36,8 @@ const DEFAULT_SETTINGS = {
   currency: 'PHP',
   timezone: 'Asia/Manila',
   reminderDays: [7, 3, 1],
-  theme: DEFAULT_APPEARANCE.theme,
-  font: DEFAULT_APPEARANCE.font,
-  customAccent: DEFAULT_APPEARANCE.customAccent,
-  customBackground: DEFAULT_APPEARANCE.customBackground,
+  ...DEFAULT_APPEARANCE,
+  wallpaper: null,
   customCategories: [],
 };
 
@@ -623,10 +622,8 @@ function sanitizeSettings(value, base) {
     currency,
     timezone,
     reminderDays,
-    theme: THEME_IDS.includes(source.theme) ? source.theme : base.theme,
-    font: FONT_IDS.includes(source.font) ? source.font : base.font,
-    customAccent: normalizeHex(source.customAccent, base.customAccent),
-    customBackground: normalizeHex(source.customBackground, base.customBackground),
+    ...migrateAppearance(source, base),
+    wallpaper: sanitizeWallpaper(source.wallpaper),
     customCategories: normalizeCustomCategories(source.customCategories),
   };
 }
@@ -671,9 +668,14 @@ export async function saveSettings(db, patch) {
     next.reminderDays = [...new Set(days)].sort((a, b) => a - b);
   }
 
-  if (patch.theme !== undefined) {
-    if (!THEME_IDS.includes(patch.theme)) throw new Error('Theme is not recognized.');
-    next.theme = patch.theme;
+  if (patch.colorMode !== undefined) {
+    if (!COLOR_MODE_IDS.includes(patch.colorMode)) throw new Error('Colour mode is not recognized.');
+    next.colorMode = patch.colorMode;
+  }
+
+  if (patch.accent !== undefined) {
+    if (!ACCENT_IDS.includes(patch.accent)) throw new Error('Accent is not recognized.');
+    next.accent = patch.accent;
   }
 
   if (patch.font !== undefined) {
@@ -681,12 +683,16 @@ export async function saveSettings(db, patch) {
     next.font = patch.font;
   }
 
-  if (patch.customAccent !== undefined) {
-    next.customAccent = normalizeHex(patch.customAccent, next.customAccent);
-  }
-
-  if (patch.customBackground !== undefined) {
-    next.customBackground = normalizeHex(patch.customBackground, next.customBackground);
+  if (patch.wallpaper !== undefined) {
+    if (patch.wallpaper === null) {
+      next.wallpaper = null;
+    } else {
+      const wallpaper = sanitizeWallpaper(patch.wallpaper);
+      if (!wallpaper) {
+        throw new Error('Wallpaper must be a PNG or JPG image with readable text colours.');
+      }
+      next.wallpaper = wallpaper;
+    }
   }
 
   if (patch.customCategories !== undefined) {

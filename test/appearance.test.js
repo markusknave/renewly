@@ -4,70 +4,80 @@ import assert from 'node:assert/strict';
 import { createMemoryBackend } from '../public/js/db.js';
 import { getSettings, saveSettings } from '../public/js/store.js';
 import {
+	ACCENTS,
+	COLOR_MODES,
+	DEFAULT_APPEARANCE,
 	FONTS,
-	THEMES,
 	appearanceCss,
 	appearanceFromSettings,
-	DEFAULT_APPEARANCE,
+	migrateAppearance,
 } from '../public/js/lib/themes.js';
 
-test('appearance ships five themes, custom colours, and ten fonts including Poppins', () => {
-	assert.equal(THEMES.length, 5);
-	assert.deepEqual(THEMES.map((theme) => theme.id), ['ivory', 'linen', 'bloom', 'tide', 'midnight']);
+test('appearance ships three modes, five accents, and ten bundled fonts', () => {
+	assert.deepEqual(COLOR_MODES.map((mode) => mode.id), ['system', 'light', 'dark']);
+	assert.deepEqual(ACCENTS.map((accent) => accent.id), ['blue', 'violet', 'green', 'rose', 'graphite']);
 	assert.equal(FONTS.length, 10);
-	assert.ok(FONTS.some((font) => font.id === 'poppins'));
-	const ivory = appearanceFromSettings({ theme: 'ivory', font: 'poppins' });
-	assert.equal(ivory.mode, 'light');
-	assert.equal(ivory.colors.bg, '#f7f3ec');
-	assert.match(ivory.font.stack, /Poppins/);
-	const midnight = appearanceFromSettings({ theme: 'midnight', font: 'inter' });
-	assert.equal(midnight.mode, 'dark');
-	assert.equal(midnight.colors.bg, '#121216');
-});
+	assert.equal(FONTS[0].id, 'inter');
+	assert.deepEqual(DEFAULT_APPEARANCE, { colorMode: 'system', accent: 'blue', font: 'inter' });
 
-test('custom appearance derives readable surfaces from any background', () => {
-	const light = appearanceFromSettings({
-		theme: 'custom',
-		font: 'manrope',
-		customAccent: '#e05a2b',
-		customBackground: '#fff8ef',
-	});
-	assert.equal(light.themeId, 'custom');
-	assert.equal(light.mode, 'light');
-	assert.equal(light.colors.bg, '#fff8ef');
-	assert.equal(light.colors.brand, '#e05a2b');
-	assert.notEqual(light.colors.surface, light.colors.bg);
-	assert.equal(light.font.id, 'manrope');
+	const resolved = appearanceFromSettings({ colorMode: 'light', accent: 'rose', font: 'manrope' });
+	assert.equal(resolved.mode, 'light');
+	assert.equal(resolved.accent, 'rose');
+	assert.match(resolved.font.stack, /Manrope/);
 
-	const dark = appearanceFromSettings({
-		theme: 'custom',
-		font: 'dm-sans',
-		customAccent: '#8fd6ff',
-		customBackground: '#101820',
-	});
-	assert.equal(dark.mode, 'dark');
-	assert.ok(dark.colors.ink.startsWith('#'));
-	const css = appearanceCss({ theme: 'custom', font: 'dm-sans', customAccent: '#8fd6ff', customBackground: '#101820' });
-	assert.equal(css.vars['--bg'], '#101820');
-	assert.equal(css.vars['--brand'], '#8fd6ff');
+	const css = appearanceCss({ colorMode: 'light', accent: 'green', font: 'dm-sans' });
+	assert.equal(css.colorMode, 'light');
+	assert.equal(css.accent, 'green');
 	assert.match(css.vars['--font-ui'], /DM Sans/);
 });
 
-test('settings persist theme, font, and custom colours and reject unknown values', async () => {
-	const db = createMemoryBackend();
-	assert.equal((await getSettings(db)).theme, DEFAULT_APPEARANCE.theme);
-	const saved = await saveSettings(db, {
-		theme: 'bloom',
-		font: 'lato',
-		customAccent: '#123456',
-		customBackground: '#abcdef',
+test('legacy palettes migrate instead of resetting to the default', () => {
+	assert.deepEqual(migrateAppearance({ theme: 'midnight', font: 'poppins' }), {
+		colorMode: 'dark',
+		accent: 'blue',
+		font: 'poppins',
 	});
-	assert.equal(saved.theme, 'bloom');
+	assert.deepEqual(migrateAppearance({ theme: 'ivory' }), {
+		colorMode: 'system',
+		accent: 'blue',
+		font: 'inter',
+	});
+	assert.deepEqual(migrateAppearance({ theme: 'custom', customAccent: '#e05a2b', font: 'lato' }), {
+		colorMode: 'system',
+		accent: 'blue',
+		font: 'lato',
+	});
+	assert.deepEqual(migrateAppearance({ colorMode: 'light', accent: 'violet', theme: 'midnight' }), {
+		colorMode: 'light',
+		accent: 'violet',
+		font: 'inter',
+	});
+});
+
+test('settings persist mode, accent, and font and reject unknown values', async () => {
+	const db = createMemoryBackend();
+	assert.equal((await getSettings(db)).colorMode, DEFAULT_APPEARANCE.colorMode);
+
+	const saved = await saveSettings(db, { colorMode: 'dark', accent: 'green', font: 'lato' });
+	assert.equal(saved.colorMode, 'dark');
+	assert.equal(saved.accent, 'green');
 	assert.equal(saved.font, 'lato');
-	assert.equal(saved.customAccent, '#123456');
-	assert.equal(saved.customBackground, '#abcdef');
-	await assert.rejects(() => saveSettings(db, { theme: 'neon' }), /Theme/);
+
+	await assert.rejects(() => saveSettings(db, { colorMode: 'sepia' }), /Colour mode/);
+	await assert.rejects(() => saveSettings(db, { accent: 'neon' }), /Accent/);
 	await assert.rejects(() => saveSettings(db, { font: 'comic-sans' }), /Font/);
-	const sanitized = await saveSettings(db, { customAccent: 'not-a-colour' });
-	assert.equal(sanitized.customAccent, '#123456');
+	assert.equal((await getSettings(db)).accent, 'green');
+});
+
+test('a stored legacy record opens in its closest new setting', async () => {
+	const db = createMemoryBackend();
+	await db.put('settings', {
+		key: 'profile',
+		value: { theme: 'midnight', font: 'poppins', customAccent: '#6d4aff' },
+	});
+	const settings = await getSettings(db);
+	assert.equal(settings.colorMode, 'dark');
+	assert.equal(settings.accent, 'blue');
+	assert.equal(settings.font, 'poppins');
+	assert.equal('theme' in settings, false);
 });

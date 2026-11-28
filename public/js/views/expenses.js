@@ -53,7 +53,7 @@ function rowHtml(transaction, methods) {
 				: `${TYPE_LABELS[transaction.type]}${method ? ` · ${method.label}` : ''}`;
 	const search = `${title} ${detail} ${transaction.notes || ''}`.toLowerCase();
 	const editable = transaction.type === 'expense' || transaction.type === 'income' || isTransfer;
-	return `<li class="txn-row" data-txn data-type="${esc(transaction.type)}" data-category="${esc(
+	return `<li class="txn-row"${editable ? ` data-action="edit-expense" data-id="${transaction.id}"` : ''} data-txn data-type="${esc(transaction.type)}" data-category="${esc(
 		transaction.category || ''
 	)}" data-method="${esc(transaction.paymentMethodId ?? '')}" data-search="${esc(search)}" data-expense-amount="${
 		transaction.type === 'expense' ? transaction.amountCents : 0
@@ -62,25 +62,13 @@ function rowHtml(transaction, methods) {
 	}">
 		${badge(transaction)}
 		<div class="txn-main">
-			<strong>${esc(title)}</strong>
+			<strong title="${esc(title)}">${esc(title)}</strong>
 			<span class="sub">${esc(detail)}</span>
 			${transaction.notes ? `<span class="txn-note">${esc(transaction.notes)}</span>` : ''}
 		</div>
 		<div class="txn-amount ${isTransfer ? 'move' : out ? 'out' : 'in'}">${
 			isTransfer ? '⇄ ' : out ? '−' : '+'
 		}${esc(formatMoney(transaction.amountCents, 'PHP'))}</div>
-		${
-			editable
-				? `<div class="txn-actions">
-					<button class="icon-btn" type="button" data-action="edit-expense" data-id="${transaction.id}" aria-label="Edit ${esc(
-						title
-					)}">${icon('edit')}</button>
-					<button class="icon-btn danger" type="button" data-action="delete-expense" data-id="${transaction.id}" aria-label="Delete ${esc(
-						title
-					)}">${icon('trash')}</button>
-				</div>`
-				: '<div class="txn-actions"></div>'
-		}
 	</li>`;
 }
 
@@ -101,7 +89,7 @@ function groupedList(rows, methods) {
 			);
 			return `<div class="txn-group" data-date-group>
 				<div class="txn-date"><span>${esc(formatDateHuman(date))}</span><strong>${esc(
-					formatMoney(total, 'PHP')
+					formatMoney(total, 'PHP').replace(/^-/, '−')
 				)}</strong></div>
 				<ul class="txn-list">${transactions.map((transaction) => rowHtml(transaction, methods)).join('')}</ul>
 			</div>`;
@@ -260,6 +248,7 @@ export function expenseDialog({ methods = [], today }) {
 			<p class="banner banner-error" data-dialog-error role="alert" hidden></p>
 			<p class="hint" data-expense-hint>Saving subtracts the amount from the selected card or wallet. Interest and goal transfers stay automatic.</p>
 			<div class="form-actions">
+				<button class="btn btn-danger" type="button" data-expense-delete data-action="delete-expense" hidden>Delete</button>
 				<button class="btn" type="button" data-action="close-expense">Cancel</button>
 				<button class="btn btn-primary" type="submit" data-expense-submit>Save expense</button>
 			</div>
@@ -271,6 +260,7 @@ export function expensesView({
 	today,
 	methods = [],
 	filters = {},
+	filtersOpen = false,
 	range,
 	summary,
 	rows = [],
@@ -283,26 +273,57 @@ export function expensesView({
 	const preset = filters.preset || 'this_month';
 	const expenseCategories = categoriesFor('expense');
 	const incomeCategories = categoriesFor('income');
+	const monthName = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short' }).format(
+		new Date(`${range.from}T00:00:00Z`)
+	);
+	const rangeLabel = preset === 'all' ? 'selected range' : monthName;
 	return `<div class="page-head activity-head">
-		<div>
-			<p class="eyebrow">Activity</p>
-			<h1>Money in and out</h1>
-			<p class="muted">Log expenses, income, and transfers, then review or export the ledger for the range you choose.</p>
-		</div>
+		<div><h1>Activity</h1></div>
 		<div class="page-head-actions">
-			<button class="btn btn-small" type="button" data-action="open-import">${icon('upload')} Import</button>
-			<button class="btn btn-small" type="button" data-action="open-export">${icon('download')} Export</button>
+			<button class="icon-btn" type="button" data-action="open-import" aria-label="Import a statement">${icon('upload')}</button>
+			<button class="icon-btn" type="button" data-action="toggle-filters" aria-expanded="${
+				filtersOpen ? 'true' : 'false'
+			}" aria-controls="filters-sheet" aria-label="Filters and export">${icon('filter')}</button>
 		</div>
 	</div>
 
-	<section class="entry-actions" aria-label="Add an entry">
-		<button class="entry-action entry-expense" type="button" data-action="new-expense">${icon('plus')}<span>Expense</span></button>
-		<button class="entry-action entry-income" type="button" data-action="new-income">${icon('plus')}<span>Income</span></button>
-		<button class="entry-action entry-transfer" type="button" data-action="new-transfer">${icon('plus')}<span>Transfer funds</span></button>
+	<label class="search-field">
+		<span class="visually-hidden">Search transactions</span>
+		${icon('search', 'search-icon')}
+		<input type="search" data-expense-search value="${esc(
+			filters.query || ''
+		)}" placeholder="Search merchant or note" autocomplete="off" />
+	</label>
+
+	<div class="segmented" role="radiogroup" aria-label="Transaction type">
+		${[
+			['', 'All'],
+			['expense', 'Out'],
+			['income', 'In'],
+			['transfer', 'Transfers'],
+		]
+			.map(
+				([value, label]) =>
+					`<label class="segment"><input type="radio" name="typeFilter" value="${value}" data-expense-type-filter${
+						(filters.type || '') === value ? ' checked' : ''
+					} /><span>${label}</span></label>`
+			)
+			.join('')}
+	</div>
+
+	<section class="totals-row">
+		<div class="total">
+			<span class="scan-label">↓ Out · ${esc(rangeLabel)}</span>
+			<strong class="amount" data-expense-total>${esc(formatMoney(summary.expenseCents, 'PHP'))}</strong>
+		</div>
+		<div class="total">
+			<span class="scan-label">↑ In · ${esc(rangeLabel)}</span>
+			<strong class="amount in">+<span data-income-total>${esc(formatMoney(summary.incomeCents, 'PHP'))}</span></strong>
+		</div>
 	</section>
 
-	<section class="panel filters-panel">
-		<div class="filter-row">
+	<section class="filters-sheet" id="filters-sheet"${filtersOpen ? '' : ' hidden'}>
+		<div class="filter-grid">
 			<label>Range<select data-expense-preset>${options(
 				RANGE_PRESETS.map(([value]) => value),
 				preset,
@@ -310,11 +331,6 @@ export function expensesView({
 			)}</select></label>
 			<label>From<input type="date" data-expense-from value="${esc(range.from)}" /></label>
 			<label>To<input type="date" data-expense-to value="${esc(range.to)}" /></label>
-			<label>Type<select data-expense-type-filter>${options(
-				['', 'expense', 'income', 'transfer'],
-				filters.type || '',
-				{ '': 'All types', expense: 'Expenses', income: 'Income', transfer: 'Transfers' }
-			)}</select></label>
 			<label>Category<select data-expense-category>
 				<option value="">All categories</option>
 				<optgroup label="Expense">
@@ -338,8 +354,8 @@ export function expensesView({
 						.join('')}
 				</optgroup>
 			</select></label>
-			<label>Method<select data-expense-method data-searchable data-combo-placeholder="Search accounts…">
-				<option value="">All methods</option>
+			<label>Account<select data-expense-method data-searchable data-combo-placeholder="Search accounts…">
+				<option value="">All accounts</option>
 				${methods
 					.map(
 						(method) =>
@@ -348,37 +364,21 @@ export function expensesView({
 							}>${esc(method.label)}</option>`
 					)
 					.join('')}
-			</select></label>
-			<label>Search<input type="search" data-expense-search value="${esc(
-				filters.query || ''
-			)}" placeholder="Merchant or note" /></label>
+				</select></label>
 		</div>
-		<div class="export-row">
-			<div class="export-total">
-				<span class="muted small"><span data-expense-count>${summary.count}</span> expense${
-					summary.count === 1 ? '' : 's'
-				} · <span data-expense-total>${esc(
-					formatMoney(summary.expenseCents, 'PHP')
-				)}</span> · <span data-income-count>${summary.incomeCount ?? 0}</span> income · <span data-income-total>${esc(
-					formatMoney(summary.incomeCents, 'PHP')
-				)}</span> · <span data-transfer-count>${summary.transferCount ?? 0}</span> transfer${
-					summary.transferCount === 1 ? '' : 's'
-				} · <span data-transfer-total>${esc(
-					formatMoney(summary.transferCents ?? 0, 'PHP')
-				)}</span> · Net <span data-net-total>${esc(
-					formatMoney(summary.incomeCents - summary.expenseCents, 'PHP')
-				)}</span></span>
-			</div>
+		<div class="filter-foot">
+			<p class="muted small"><span data-expense-count>${summary.count}</span> expense${
+				summary.count === 1 ? '' : 's'
+			} · <span data-income-count>${summary.incomeCount ?? 0}</span> income · <span data-transfer-count>${
+				summary.transferCount ?? 0
+			}</span> transfer${summary.transferCount === 1 ? '' : 's'} · Net <span data-net-total>${esc(
+				formatMoney(summary.incomeCents - summary.expenseCents, 'PHP')
+			)}</span></p>
+			<button class="btn btn-secondary" type="button" data-action="open-export">${icon('download')} Export</button>
 		</div>
 	</section>
 
-	<section class="panel ledger-panel">
-		<div class="panel-head">
-			<h2>Transactions</h2>
-			<span class="muted small">${esc(range.from)} → ${esc(range.to)}</span>
-		</div>
-		<div id="expense-list">${groupedList(rows, methods)}</div>
-	</section>
+	<div id="expense-list" class="ledger">${groupedList(rows, methods)}</div>
 
 	${expenseDialog({ methods, today })}
 	${categoryDialog()}

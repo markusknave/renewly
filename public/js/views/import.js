@@ -214,10 +214,10 @@ export function importView({ methods = [], preview = null, busy = false, default
 				<span class="dropzone-icon">${icon('download')}</span>
 				<span class="dropzone-copy">
 					<strong>${busy ? 'Reading file…' : 'Choose a file or drop it here'}</strong>
-					<span class="muted small">CSV, PDF, Excel (.xlsx), JSON, or Money Manager .mbak/.mmbak</span>
+					<span class="muted small">CSV, PDF, Excel (.xlsx), JSON, Money Manager .mbak/.mmbak, or a PNG/JPEG statement photo</span>
 				</span>
 			</label>
-			<p class="hint">PDF import reads selectable text. Scanned statements need OCR first. Files are capped at 25 MB. Everything stays on this device.</p>
+			<p class="hint">Statement photos are read offline; crop one page per photo and check every row. Text PDFs use their selectable text. Image-only PDFs are not read. Files are capped at 25 MB.</p>
 
 			${
 				preview

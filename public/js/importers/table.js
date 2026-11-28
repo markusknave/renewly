@@ -22,6 +22,7 @@ const EXPENSE_TYPE = /^(debit|expense|withdrawal|withdraw|outflow|moneyout|charg
 const TRANSFER_TYPE = /^(transfer|transfers|fundtransfer|banktransfer|accounttransfer|instapay|pesonet|sendmoney|remittance)$/i;
 const INCOME_TEXT = /\b(salary|payroll|refund|interest\s+(?:earned|received)|cash\s+in|deposit|money\s+in|inflow|credit)\b/i;
 const EXPENSE_TEXT = /\b(expense|purchase|payment|withdrawal|debit|money\s+out|outflow|charge)\b/i;
+const FEE_TEXT = /\b(?:service\s+charge|bank\s+charge|charges?|fees?)\b/i;
 const TRANSFER_TEXT = /\b(transfer(?:red|s)?|fund\s+transfer|instapay|pesonet|sent\s+(?:to|via)|received\s+from|transfer\s+(?:to|from))\b/i;
 const TRANSFER_IN_TEXT = /\b(received|received\s+from|credited|incoming|transfer\s+from|fund\s+transfer\s+from|cash\s+in)\b/i;
 const TRANSFER_OUT_TEXT = /\b(sent|sent\s+to|transferred\s+to|transfer\s+to|outgoing|fund\s+transfer\s+to)\b/i;
@@ -69,6 +70,7 @@ function classifyType(typeText, categoryText, descriptionText = '') {
 	const text = `${categoryText} ${descriptionText}`.trim();
 	if (!text) return null;
 	if (INCOME_TEXT.test(text) && !CREDIT_CARD_TEXT.test(text)) return 'income';
+	if (FEE_TEXT.test(text)) return 'expense';
 	if (TRANSFER_TEXT.test(text) && !CREDIT_CARD_TEXT.test(text)) return 'transfer';
 	if (EXPENSE_TEXT.test(text)) return 'expense';
 	return null;
@@ -388,6 +390,25 @@ export function possibleTransferAccount(value, methods = [], excludeId = null) {
 		.trim()
 		.slice(0, 60);
 	if (!label || label.split(/\s+/).length > 4) return null;
+	const generic = label
+		.toLowerCase()
+		.replace(/[^a-z ]+/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+	if (
+		[
+			'other bank',
+			'other banks',
+			'other account',
+			'other accounts',
+			'another bank',
+			'external account',
+			'own account',
+			'same bank',
+		].includes(generic)
+	) {
+		return null;
+	}
 	return missingMethodLabel(label, null);
 }
 

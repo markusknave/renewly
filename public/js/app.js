@@ -28,6 +28,7 @@ import {
 	setCustomCategories,
 } from './lib/categories.js';
 import { applyAppearance, DEFAULT_APPEARANCE } from './lib/themes.js';
+import { prepareWallpaper } from './lib/wallpaper.js';
 import * as views from './views.js';
 
 const app = document.getElementById('app');
@@ -51,6 +52,7 @@ const state = {
 	formDraft: null,
 	notifyPermission: typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
 	filters: { preset: 'this_month', from: '', to: '', type: '', category: '', methodId: '', query: '' },
+	filtersOpen: false,
 	chat: [],
 	pendingExpenseOpen: false,
 	pendingExpenseType: null,
@@ -63,6 +65,7 @@ const state = {
 	importAccounts: null,
 	scanRunId: 0,
 	scanObjectUrl: null,
+	wallpaperDraft: null,
 };
 
 let renderToken = 0;
@@ -240,11 +243,8 @@ async function render() {
 
 	const snapshots = state.methods.map((method) => finance.methodSnapshot(method, state.transactions, iso));
 	const totalCents = snapshots.reduce((sum, snapshot) => sum + snapshot.totalCents, 0);
-	const interestEarnedCents = snapshots.reduce((sum, snapshot) => sum + snapshot.interestEarnedCents, 0);
-	const pendingInterestCents = snapshots.reduce((sum, snapshot) => sum + snapshot.pendingCents, 0);
 	const goalRows = finance.goalSnapshots(state.goals, state.transactions, iso);
 	const month = finance.summarizePeriod(state.transactions, finance.monthRange(iso));
-	const lastMonth = finance.summarizePeriod(state.transactions, finance.lastMonthRange(iso));
 	const subscriptionSummary = store.summarize(state.subscriptions, {
 		today: iso,
 		reminderDays: state.settings.reminderDays,
@@ -292,13 +292,7 @@ async function render() {
 			snapshots,
 			totalCents,
 			month,
-			lastMonth,
-			interestEarnedCents,
-			pendingInterestCents,
-			goalRows,
 			subscriptionSummary,
-			transactions: state.transactions,
-			sparkSeries: insightData.forecast.series.filter((point) => !point.projected),
 			greeting: greeting(),
 		});
 	} else if (route.name === 'expenses') {
@@ -306,6 +300,7 @@ async function render() {
 			today: iso,
 			methods: state.methods,
 			filters: state.filters,
+			filtersOpen: state.filtersOpen,
 			range,
 			summary: filteredSummary,
 			rows: filtered,
@@ -404,7 +399,10 @@ async function render() {
 			today: iso,
 		});
 	} else if (route.name === 'appearance') {
-		body = views.appearanceView({ settings: state.settings });
+		body = views.appearanceView({
+			settings: state.settings,
+			wallpaperDraft: state.wallpaperDraft,
+		});
 	} else if (route.name === 'settings') {
 		body = views.settingsView({
 			settings: state.settings,
@@ -793,6 +791,11 @@ function openExpenseDialog(id = null, requestedType = null) {
 	}
 	form.elements.date.value = transaction?.date || todayIso();
 	form.elements.paymentMethodId.value = transaction?.paymentMethodId ?? state.methods[0]?.id ?? '';
+	const remove = form.querySelector('[data-expense-delete]');
+	if (remove) {
+		remove.hidden = !transaction;
+		remove.dataset.id = transaction ? String(transaction.id) : '';
+	}
 	if (type === 'transfer') {
 		const target = transaction?.toPaymentMethodId
 			?? state.methods.find((method) => String(method.id) !== String(form.elements.paymentMethodId.value))?.id
@@ -1478,11 +1481,11 @@ async function onSubmit(event) {
 		if (type === 'appearance') {
 			const fd = new FormData(form);
 			await store.saveSettings(state.db, {
-				theme: String(fd.get('theme') || DEFAULT_APPEARANCE.theme),
+				colorMode: String(fd.get('colorMode') || DEFAULT_APPEARANCE.colorMode),
+				accent: String(fd.get('accent') || DEFAULT_APPEARANCE.accent),
 				font: String(fd.get('font') || DEFAULT_APPEARANCE.font),
-				customAccent: String(fd.get('customAccent') || DEFAULT_APPEARANCE.customAccent),
-				customBackground: String(fd.get('customBackground') || DEFAULT_APPEARANCE.customBackground),
 			});
+			state.wallpaperDraft = null;
 			state.flash = { type: 'ok', message: 'Appearance updated' };
 			await reload();
 			await render();
@@ -1556,10 +1559,49 @@ async function onClick(event) {
 				showDialog(document.getElementById('transaction-import-dialog'));
 			}
 			else if (action === 'open-export') showDialog(document.getElementById('export-dialog'));
+			else if (action === 'toggle-filters') {
+				const sheet = document.getElementById('filters-sheet');
+				if (sheet) {
+					state.filtersOpen = sheet.hidden;
+					sheet.hidden = !state.filtersOpen;
+					trigger.setAttribute('aria-expanded', String(state.filtersOpen));
+					if (state.filtersOpen) sheet.querySelector('select, input')?.focus();
+				}
+			}
 			else if (action === 'close-export') closeDialog('export-dialog');
 			else if (action === 'export-backup') {
 				closeDialog('export-dialog');
 				await exportData();
+			}
+			else if (action === 'discard-wallpaper') {
+				state.wallpaperDraft = null;
+				await render();
+			}
+			else if (action === 'apply-wallpaper') {
+				const draft = state.wallpaperDraft;
+				const style =
+					draft?.analysis?.styles.find((entry) => entry.id === draft.styleId) ||
+					draft?.analysis?.styles[0];
+				if (!draft || !style) return;
+				await store.saveSettings(state.db, {
+					wallpaper: {
+						image: draft.dataUrl,
+						style: style.id,
+						light: style.light,
+						dark: style.dark,
+					},
+				});
+				state.wallpaperDraft = null;
+				state.flash = { type: 'ok', message: 'Wallpaper applied' };
+				await reload();
+				await render();
+			}
+			else if (action === 'remove-wallpaper') {
+				await store.saveSettings(state.db, { wallpaper: null });
+				state.wallpaperDraft = null;
+				state.flash = { type: 'ok', message: 'Wallpaper removed' };
+				await reload();
+				await render();
 			}
 			else if (action === 'open-category') openCategoryDialog(trigger.closest('form'));
 			else if (action === 'close-category') closeDialog('category-dialog');
@@ -1699,13 +1741,43 @@ function filterExpenseDom() {
 	if (netTarget) netTarget.textContent = formatMoney(incomeTotal - total, 'PHP');
 }
 
+async function pickWallpaper(file) {
+	try {
+		const prepared = await prepareWallpaper(file);
+		state.wallpaperDraft = {
+			dataUrl: prepared.dataUrl,
+			analysis: prepared.analysis,
+			styleId: 'neutral',
+		};
+		state.flash = null;
+	} catch (err) {
+		state.flash = { type: 'error', message: err?.message || 'This image could not be used.' };
+	}
+	await render();
+}
+
 async function onChange(event) {
 	const target = event.target;
-	if (target.matches('[data-theme-choice]')) {
-		state.settings.theme = target.value;
+	if (target.matches('[data-mode-choice]')) {
+		state.settings.colorMode = target.value;
 		applyAppearance(state.settings);
-		for (const card of document.querySelectorAll('[data-theme-card]')) {
-			card.classList.toggle('is-active', card.dataset.themeCard === target.value);
+		for (const card of document.querySelectorAll('[data-mode-card]')) {
+			card.classList.toggle('is-active', card.dataset.modeCard === target.value);
+		}
+		const resolved = document.querySelector('[data-mode-resolved]');
+		if (resolved) {
+			resolved.textContent =
+				target.value === 'system'
+					? `System is currently ${window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'}.`
+					: 'This stays fixed whatever the phone does.';
+		}
+		return;
+	}
+	if (target.matches('[data-accent-choice]')) {
+		state.settings.accent = target.value;
+		applyAppearance(state.settings);
+		for (const swatch of document.querySelectorAll('[data-accent-swatch]')) {
+			swatch.classList.toggle('is-active', swatch.dataset.accentSwatch === target.value);
 		}
 		return;
 	}
@@ -1717,18 +1789,17 @@ async function onChange(event) {
 		}
 		return;
 	}
-	if (target.matches('[data-custom-accent]')) {
-		state.settings.customAccent = target.value;
-		const code = target.closest('.color-field')?.querySelector('code');
-		if (code) code.textContent = target.value;
-		applyAppearance(state.settings);
+	if (target.id === 'wallpaper-file' && target.files?.[0]) {
+		const file = target.files[0];
+		target.value = '';
+		await pickWallpaper(file);
 		return;
 	}
-	if (target.matches('[data-custom-background]')) {
-		state.settings.customBackground = target.value;
-		const code = target.closest('.color-field')?.querySelector('code');
-		if (code) code.textContent = target.value;
-		applyAppearance(state.settings);
+	if (target.matches('[data-wallpaper-style]')) {
+		if (state.wallpaperDraft) {
+			state.wallpaperDraft.styleId = target.value;
+			await render();
+		}
 		return;
 	}
 	if (target.id === 'import-file' && target.files?.[0]) {
@@ -1976,20 +2047,6 @@ async function onChange(event) {
 }
 
 function onInput(event) {
-	if (event.target.matches('[data-custom-accent]')) {
-		state.settings.customAccent = event.target.value;
-		const code = event.target.closest('.color-field')?.querySelector('code');
-		if (code) code.textContent = event.target.value;
-		applyAppearance(state.settings);
-		return;
-	}
-	if (event.target.matches('[data-custom-background]')) {
-		state.settings.customBackground = event.target.value;
-		const code = event.target.closest('.color-field')?.querySelector('code');
-		if (code) code.textContent = event.target.value;
-		applyAppearance(state.settings);
-		return;
-	}
 	if (event.target.matches('[data-catalog-search]')) {
 		filterCatalog();
 		return;

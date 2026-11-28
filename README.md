@@ -5,13 +5,34 @@ subscription tracker, and a simulated wallet for Philippine cards and e-wallets.
 There is no server, no account, no analytics, and no email forwarding. Every
 transaction, card balance, goal, and setting lives in IndexedDB on the device.
 
-Beta builds are published as GitHub Releases. The latest release is
+Builds are published as GitHub Releases. The latest release is
+[Renewly-v1-full](https://github.com/markusknave/renewly/releases/tag/Renewly-v1-full),
+which carries the updated app source. The last signed Android build is
 [beta-2.5-hotfix](https://github.com/markusknave/renewly/releases/tag/beta-2.5-hotfix),
 and its release asset is the installable APK:
 
 ```text
 renewly-beta-2.5-hotfix.apk
 ```
+
+## What is new in Renewly-v1-full
+
+- **A minimal interface across the app.** Home, Activity, Cards, Goals, Plan,
+  Insights, More, and Appearance share one quiet layout: one accent, one font
+  family, flat surfaces, and more room between elements.
+- **Wallpapers stay readable.** Appearance accepts PNG and JPG images, samples
+  their main colours, and offers three text styles with measured contrast for
+  light and dark. The result is previewed before anything is applied.
+- **Statement photos import.** PNG and JPG photos join text PDFs, CSV, Excel,
+  JSON, and Money Manager backups. When a statement prints a running balance,
+  the import uses it to decide debit versus credit, skips opening and closing
+  balances, and flags rows that do not match.
+- **Card faces follow the issuer.** BPI red, MariBank orange, BDO and Metrobank
+  blue, GCash blue, and Maya black with mint; credit cards take a darker finish
+  of the same hue.
+- **Fewer bad import guesses.** Service charges stay expenses when the
+  description mentions InstaPay or PESONet, and "other bank" is not offered as
+  an account name.
 
 ## What is new in beta-2.5-hotfix
 
@@ -295,11 +316,17 @@ renewly-beta-2.5-hotfix.apk
 
 ### Importing statements
 
-- Supported files: CSV/TSV, text-based PDF, Excel `.xlsx`, JSON, and Realbyte
-  Money Manager `.mbak`/`.mmbak` (ZIP-wrapped or plain SQLite).
+- Supported files: CSV/TSV, text-based PDF, Excel `.xlsx`, JSON, Realbyte
+  Money Manager `.mbak`/`.mmbak` (ZIP-wrapped or plain SQLite), and PNG/JPEG
+  statement photos read by the bundled offline OCR engine.
 - Open **Activity → Import** or **More → Import transactions**. Choose or drop a
   file, review the parsed rows in the modal, then import. The preview stacks
   each row as a card, so it fits the phone screen without horizontal scrolling.
+- Statement photos and text PDFs share one reader. Each dated line becomes a
+  row; when the statement prints a running balance, the balance movement
+  decides debit versus credit, drops opening/closing balance lines, and flags
+  rows whose amount does not match the balance change. Crop one page per photo
+  for the best read; nothing leaves the device.
 - The local analyst infers categories from the description and notes, and
   matches account/card names to your saved payment methods. Before the review
   opens, it checks every account named by the file against your tracker. Missing
@@ -309,7 +336,9 @@ renewly-beta-2.5-hotfix.apk
   date; renaming to an existing account links the rows to it instead of creating
   a duplicate.
 - Debit, withdrawal, and expense rows become expenses. Credit, deposit, salary,
-  refund, and income rows become income. Transfer, InstaPay, PESONet, and
+  refund, and income rows become income. Service charges and fees stay expenses
+  even when the description names InstaPay or PESONet, and generic labels such
+  as "other bank" are not offered as accounts. Transfer, InstaPay, PESONet, and
   "sent to"/"received from" rows become transfers; the preview matches the
   other account from the description or lets you pick it. Separate Debit/Credit
   columns and an explicit Type/Category column are both supported. The preview's
@@ -399,15 +428,26 @@ renewly-beta-2.5-hotfix.apk
 
 ### Appearance
 
-- Five themes: Ivory, Linen, Bloom, Tide, and Midnight.
-- Custom theme with an accent colour and background colour; text, surfaces, and
-  borders are derived for readable contrast.
-- Ten bundled Google Fonts: Poppins, Inter, Roboto, Open Sans, Montserrat, Lato,
-  Nunito Sans, DM Sans, Work Sans, and Manrope. They work offline.
+- Three colour modes: **System** (follows the phone), **Light**, and **Dark**.
+- Five fixed accents: Blue, Violet, Green, Rose, and Graphite. Each has a light
+  and a dark value; the primary action, active tab, and focus ring are the only
+  places accent colour appears.
+- Ten bundled Google Fonts: Inter (default), Manrope, DM Sans, Poppins, Roboto,
+  Open Sans, Montserrat, Lato, Nunito Sans, and Work Sans. They work offline.
 - Every dropdown opens a focused list anchored to its field, highlights the
   current value, and supports keyboard navigation. Account, provider, plan, and
   time-zone lists also offer search.
-- Changes apply immediately and are saved in the settings record.
+- Picking a mode, accent, or font previews it immediately; **Save appearance**
+  writes it to the settings record, so it survives a reload and travels in JSON
+  backups. Older backups with the retired Ivory/Linen/Bloom/Tide/Midnight
+  palettes still import: Midnight becomes Dark, everything else becomes System.
+- **Wallpaper.** PNG and JPG only; every other format is rejected by extension,
+  MIME type, and file signature. Renewly samples the image's main colours on the
+  device and offers three text styles (Neutral, Image tint, and Image ink), each
+  showing its WCAG contrast in light and dark. Nothing is applied until you
+  choose a style and press **Apply wallpaper**, and the image never leaves the
+  device. Both mode variants are stored, so switching Light/Dark keeps text
+  readable without re-analysing.
 
 ### Subscriptions
 
@@ -650,16 +690,23 @@ npm run plans:refresh -- --write     # record fetched fingerprints
 - Interest rates are user-entered and gross of tax. Promotional tiers, missions,
   and balance caps are not modeled.
 - Card designs are stylised recreations; no bank logos or card artwork are
-  bundled.
+  bundled. Each card uses its issuer's public brand colours (for example, BPI
+  red, MariBank orange, GCash blue, Maya black-and-mint), with a darker finish
+  for credit and a lighter one for prepaid.
 - Web notifications only fire while the app is open; use the Android APK for
   closed-app reminders.
 - Catalog prices are point-in-time snapshots and vary by region, plan, and
   promotions. Always confirm on the platform before paying.
-- Import supports text-based PDFs. Receipt photos use the scan button instead;
-  image-only statement PDFs still need OCR before import. Legacy `.xls` files
-  must be saved as `.xlsx` or CSV. `.mbak`/`.mmbak` files must be Realbyte Money
-  Manager backups with a readable `ZINOUTCOME` table. Import files are capped at
-  25 MB.
+- Wallpapers accept PNG and JPG only. The image is resized to at most 1600 px
+  and stored in the settings record (about 2.6 MB of base64 at the cap), so
+  every JSON backup carries it. Other formats are rejected before any pixels
+  are read.
+- Import reads selectable PDF text and PNG/JPEG statement photos with on-device
+  OCR (one page per photo). Image-only PDFs are not rasterized; photograph the
+  page instead. Receipts use the scan button for a single entry. Legacy `.xls`
+  files must be saved as `.xlsx` or CSV. `.mbak`/`.mmbak` files must be Realbyte
+  Money Manager backups with a readable `ZINOUTCOME` table. Import files are
+  capped at 25 MB.
 - Imported transactions are only as accurate as the statement's text and the
   account matching. Review the preview before committing; duplicate detection
   uses date, type, amount, merchant, and method and cannot catch every reworded
@@ -672,7 +719,7 @@ npm run plans:refresh -- --write     # record fetched fingerprints
 
 ```text
 public/
-  index.html             app shell, bottom nav, floating add button
+  index.html             app shell, bottom nav, desktop add button
   js/app.js              router, actions, dialogs, imports/exports, reminders
   js/db.js               IndexedDB backend (v3)
   js/store.js            validation, CRUD, groups, settings, subscriptions
@@ -693,7 +740,8 @@ public/
   js/lib/dates.js        date, money, and cadence helpers
   js/lib/providers.js    Philippine banks, wallets, and credit providers
   js/lib/combobox.js     focused, searchable select enhancement
-  js/lib/themes.js       five palettes, custom colours, ten bundled fonts
+  js/lib/themes.js       colour mode, accent, and font resolution; migration
+  tokens.css             the redesign's colour, type, space, radius, shadow
   js/lib/categories.js   expense categories, colors, icons, keywords
   js/lib/cardThemes.js   stylised PH card themes and instrument finishes
   js/lib/timezones.js    IANA zone list with current UTC offsets
