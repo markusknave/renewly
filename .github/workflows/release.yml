@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      - "beta-*"
+      - "Renewly-*"
 
 permissions:
   contents: read
@@ -86,7 +86,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          APK="renewly-${TAG}.apk"
+          NAME="${TAG#Renewly-}"
+          APK="renewly-${NAME}.apk"
           SHA="${APK}.sha256"
           cp android/app/build/outputs/apk/release/app-release.apk "$APK"
           sha256sum "$APK" > "$SHA"
@@ -94,8 +95,16 @@ jobs:
           if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
             gh release upload "$TAG" "$APK" "$SHA" --clobber --repo "${GITHUB_REPOSITORY}"
           else
-            gh release create "$TAG" "$APK" "$SHA" \
-              --title "Renewly ${TAG}" \
-              --notes-file "docs/releases/${TAG}.md" \
-              --repo "${GITHUB_REPOSITORY}"
+            NOTES="docs/releases/${TAG}.md"
+            if [ -f "$NOTES" ]; then
+              gh release create "$TAG" "$APK" "$SHA" \
+                --title "Renewly ${NAME}" \
+                --notes-file "$NOTES" \
+                --repo "${GITHUB_REPOSITORY}"
+            else
+              gh release create "$TAG" "$APK" "$SHA" \
+                --title "Renewly ${NAME}" \
+                --generate-notes \
+                --repo "${GITHUB_REPOSITORY}"
+            fi
           fi
