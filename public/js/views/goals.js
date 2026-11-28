@@ -155,7 +155,7 @@ export function goalsView({ today, methods = [], goals = [], goalRows = [], tran
 	const cards = goalRows.map((row) => goalCard(row, transactions)).join('');
 
 	return `<div class="page-head">
-		<div><p class="eyebrow">Goals</p><h1>Save with a purpose</h1><p class="muted">Move money from any card or wallet into a goal. Nothing leaves this device.</p></div>
+		<div><h1>Save with a purpose</h1><p class="muted">Move money from any card or wallet into a goal. Nothing leaves this device.</p></div>
 		<div class="page-head-actions"><button class="btn btn-primary" type="button" data-action="new-goal">${icon(
 			'plus'
 		)} New goal</button></div>

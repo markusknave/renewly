@@ -1,4 +1,4 @@
-const CACHE_NAME = 'renewly-shell-v14';
+const CACHE_NAME = 'renewly-shell-v15';
 const FONT_ASSETS = [
 	'./fonts/poppins-400.woff2',
 	'./fonts/poppins-500.woff2',
@@ -18,6 +18,7 @@ const FONT_ASSETS = [
 const APP_ASSETS = [
 	'./',
 	'./index.html',
+	'./tokens.css',
 	'./styles.css',
 	'./fonts/fonts.css',
 	...FONT_ASSETS,

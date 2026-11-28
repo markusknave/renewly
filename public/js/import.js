@@ -7,6 +7,7 @@ import { summarizePeriod } from './finance.js';
 import { readCsv } from './importers/csv.js';
 import { readXlsx } from './importers/xlsx.js';
 import { extractPdfText } from './importers/pdf.js';
+import { parseStatementLines } from './importers/statement.js';
 import { readMmbak } from './importers/sqlite.js';
 import {
 	duplicateKey,
@@ -22,7 +23,10 @@ import { inferPaymentKind } from './lib/providers.js';
 import { instrumentFor } from './lib/cardThemes.js';
 import { MAX_IMPORT_BYTES } from './importers/limits.js';
 
-export const IMPORT_ACCEPT = '.csv,.tsv,.txt,.pdf,.xlsx,.xls,.json,.mbak,.mmbak,.sqlite,.db';
+export const IMPORT_ACCEPT =
+	'.csv,.tsv,.txt,.pdf,.xlsx,.xls,.json,.mbak,.mmbak,.sqlite,.db,.png,.jpg,.jpeg,.webp';
+
+const STATEMENT_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp']);
 
 function formatLabel(extension) {
 	switch (extension) {
@@ -35,6 +39,11 @@ function formatLabel(extension) {
 			return 'Excel';
 		case 'pdf':
 			return 'PDF';
+		case 'png':
+		case 'jpg':
+		case 'jpeg':
+		case 'webp':
+			return 'Statement photo';
 		case 'json':
 			return 'JSON';
 		case 'mbak':
@@ -385,8 +394,10 @@ export async function parseImportFile(file, options = {}) {
 	if (Number(file?.size) > MAX_IMPORT_BYTES) {
 		throw new Error(`Files larger than ${Math.round(MAX_IMPORT_BYTES / 1024 / 1024)} MB are not imported.`);
 	}
-	const bytes = new Uint8Array(await file.arrayBuffer());
-	if (bytes.byteLength > MAX_IMPORT_BYTES) {
+	const isStatementPhoto =
+		STATEMENT_IMAGE_EXTENSIONS.has(extension) || /^image\//i.test(file.type || '');
+	const bytes = isStatementPhoto ? null : new Uint8Array(await file.arrayBuffer());
+	if (bytes && bytes.byteLength > MAX_IMPORT_BYTES) {
 		throw new Error(`Files larger than ${Math.round(MAX_IMPORT_BYTES / 1024 / 1024)} MB are not imported.`);
 	}
 	const common = {
@@ -407,8 +418,36 @@ export async function parseImportFile(file, options = {}) {
 		result = rowsToTransactions(await readXlsx(bytes), { ...common, sourceLabel: 'Excel import' });
 	} else if (extension === 'pdf' || file.type === 'application/pdf') {
 		const lines = await extractPdfText(bytes);
-		result = linesToTransactions(lines, { ...common, sourceLabel: 'PDF import' });
-		warnings.push('PDF import reads selectable text. Scanned image statements need OCR first.');
+		const statement = parseStatementLines(lines);
+		if (statement.usable) {
+			result = rowsToTransactions(statement.table, {
+				...common,
+				sourceLabel: 'PDF statement',
+			});
+			warnings.push(...statement.warnings);
+		} else {
+			result = linesToTransactions(lines, { ...common, sourceLabel: 'PDF import' });
+			warnings.push('PDF import reads selectable text. Scanned image statements need OCR first.');
+		}
+	} else if (isStatementPhoto) {
+		const { recognizeImage } = await import('./ocr.js');
+		const reading = await recognizeImage(file);
+		const statement = parseStatementLines(reading.text);
+		if (!statement.rows.length) {
+			throw new Error(
+				'No statement rows were readable from this photo. Crop one page at a time, or export CSV from the bank.'
+			);
+		}
+		result = rowsToTransactions(statement.table, {
+			...common,
+			sourceLabel: 'Statement photo',
+		});
+		const confidence =
+			reading.confidence === null ? '' : ` at ${Math.round(reading.confidence)}% confidence`;
+		warnings.push(
+			`Read from a photo${confidence}. Compare every row with the statement before importing; OCR can confuse digits.`
+		);
+		warnings.push(...statement.warnings);
 	} else if (extension === 'json' || file.type === 'application/json') {
 		result = readJson(textFrom(bytes), common);
 	} else if (['mbak', 'mmbak', 'sqlite', 'db'].includes(extension)) {

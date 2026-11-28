@@ -26,7 +26,7 @@ function group(title, caption, tiles) {
 
 export function moreView({ methods = [], goals = [], subscriptions = [], transactions = [], settings }) {
 	return `<div class="page-head">
-		<div><p class="eyebrow">More</p><h1>Everything else, neatly grouped</h1><p class="muted">Subscriptions, accounts, tools, and the look of your tracker.</p></div>
+		<div><h1>Everything else, neatly grouped</h1><p class="muted">Subscriptions, accounts, tools, and the look of your tracker.</p></div>
 	</div>
 	<section class="more-summary">
 		<div><span class="muted small">Accounts</span><strong>${methods.length}</strong></div>

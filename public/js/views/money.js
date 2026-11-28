@@ -103,7 +103,7 @@ export function cardsView({ methods = [], snapshots = [], today }) {
 		.join('');
 
 	return `${backLink('#/more', 'More')}<div class="page-head">
-		<div><p class="eyebrow">Money</p><h1>Cards & wallets</h1><p class="muted">Balances and interest are simulated on this device. Renewly never asks for a full card number.</p></div>
+		<div><h1>Cards & wallets</h1><p class="muted">Balances and interest are simulated on this device. Renewly never asks for a full card number.</p></div>
 		<div class="page-head-actions">
 			<button class="btn" type="button" data-action="new-transfer">${icon('transfer')} Transfer money</button>
 		</div>

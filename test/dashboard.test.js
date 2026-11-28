@@ -59,7 +59,7 @@ const subscriptions = [
 ];
 const insights = buildInsights({ transactions, methods, goals, subscriptions, today, settings });
 
-test('home dashboard shows total money, cards, charts, goals, and quick actions', () => {
+test('home dashboard shows the balance, this month, what renews next, and the accounts', () => {
 	const html = homeView({
 		today,
 		settings,
@@ -67,10 +67,6 @@ test('home dashboard shows total money, cards, charts, goals, and quick actions'
 		snapshots,
 		totalCents: 4_001_000,
 		month,
-		lastMonth: { ...month, expenseCents: 0, count: 0 },
-		interestEarnedCents: 1_000,
-		pendingInterestCents: 1_000,
-		goalRows,
 		subscriptionSummary: {
 			monthlyCents: 44_900,
 			dueSoonCount: 1,
@@ -78,19 +74,18 @@ test('home dashboard shows total money, cards, charts, goals, and quick actions'
 			dueSoon: [subscriptions[0]],
 			overdue: [],
 		},
-		transactions,
-		sparkSeries: [{ date: '2026-11-11', amountCents: 0 }, { date: '2026-11-12', amountCents: 48_550 }],
 	});
-	assert.match(html, /class="hero"/);
+	assert.match(html, /class="balance"/);
 	assert.match(html, /₱40,010\.00/);
-	assert.match(html, /class="bank-card/);
+	assert.match(html, /available across 1 account/);
+	assert.match(html, /class="stat-tile"/);
+	assert.match(html, /Spent · Nov/);
+	assert.match(html, /Due · 7 days/);
+	assert.match(html, /class="row-mark"/);
 	assert.match(html, /MariBank/);
-	assert.match(html, /class="donut"/);
-	assert.match(html, /Japan trip/);
-	assert.match(html, /data-action="new-expense"/);
-	assert.match(html, /data-action="new-goal"/);
-	assert.match(html, /Recent activity/);
+	assert.match(html, /Renews next/);
 	assert.match(html, /Netflix/);
+	assert.match(html, /href="#\/expenses" aria-label="Search transactions"/);
 });
 
 test('home dashboard explains the empty state when no method exists', () => {
@@ -101,17 +96,14 @@ test('home dashboard explains the empty state when no method exists', () => {
 		snapshots: [],
 		totalCents: 0,
 		month: { ...month, expenseCents: 0, count: 0, categories: [] },
-		lastMonth: { expenseCents: 0 },
-		goalRows: [],
 		subscriptionSummary: { monthlyCents: 0, dueSoonCount: 0, overdueCount: 0, dueSoon: [], overdue: [] },
-		transactions: [],
-		sparkSeries: [],
 	});
-	assert.match(html, /No payment methods yet/);
-	assert.match(html, /Add a payment method/);
+	assert.match(html, /No accounts yet/);
+	assert.match(html, /Add an account/);
+	assert.match(html, /Nothing due in the next few days\./);
 });
 
-test('expenses screen renders filters, exports, ledger rows, and the add dialog', () => {
+test('expenses screen renders the segmented filter, search, ledger rows, and the add dialog', () => {
 	const range = monthRange(today);
 	const summary = summarizePeriod(transactions, range);
 	const html = expensesView({
@@ -122,10 +114,13 @@ test('expenses screen renders filters, exports, ledger rows, and the add dialog'
 		summary,
 		rows: transactions,
 	});
+	assert.match(html, /data-action="toggle-filters"/);
+	assert.match(html, /id="filters-sheet"/);
 	assert.match(html, /data-expense-preset/);
 	assert.match(html, /data-expense-category/);
 	assert.match(html, /data-expense-method/);
 	assert.match(html, /data-expense-search/);
+	assert.match(html, /data-expense-type-filter/);
 	assert.match(html, /data-format="csv"/);
 	assert.match(html, /data-format="xlsx"/);
 	assert.match(html, /data-format="pdf"/);
@@ -134,9 +129,6 @@ test('expenses screen renders filters, exports, ledger rows, and the add dialog'
 	assert.match(html, /To Japan trip/);
 	assert.match(html, /id="expense-dialog"/);
 	assert.match(html, /data-dialog-error/);
-	assert.match(html, /data-action="new-expense"/);
-	assert.match(html, /data-action="new-income"/);
-	assert.match(html, /data-action="new-transfer"/);
 	assert.match(html, /data-action="open-import"/);
 	assert.match(html, /data-action="open-export"/);
 	assert.match(html, /id="transaction-import-dialog"/);
@@ -416,4 +408,28 @@ test('card themes recognize Philippine issuers and fall back by kind', () => {
 	assert.equal(detectCategory('Jollibee lunch'), 'food');
 	assert.equal(detectCategory('Meralco bill'), 'bills');
 	assert.equal(detectCategory('random'), null);
+});
+
+test('issuer card colours follow the banks people actually see', () => {
+	// BPI is red with a gold mark, not blue.
+	const bpi = cardThemeFor('BPI', 'card');
+	assert.equal(bpi.c2, '#b11116');
+	assert.equal(bpi.accent, '#dcb91c');
+	// MariBank (ex-SeaBank) is orange.
+	const maribank = cardThemeFor('MariBank', 'card');
+	assert.equal(maribank.c1, '#b34700');
+	assert.equal(maribank.c2, '#c55000');
+	// BDO and Metrobank are deep blues.
+	assert.equal(cardThemeFor('BDO', 'card').c2, '#0b2972');
+	assert.equal(cardThemeFor('Metrobank', 'card').c2, '#00539f');
+	// GCash is blue; Maya is black with mint.
+	assert.match(cardThemeFor('GCash', 'ewallet').c2, /^#0071e8$/);
+	assert.equal(cardThemeFor('Maya', 'ewallet').c2, '#112432');
+	assert.equal(cardThemeFor('Maya', 'ewallet').accent, '#75eea5');
+	// RCBC is blue, not maroon; Chinabank is the red one.
+	assert.equal(cardThemeFor('RCBC', 'card').c2, '#3c79ac');
+	assert.equal(cardThemeFor('Chinabank', 'card').c2, '#ea041d');
+	// A premium credit card keeps the same hue on a darker finish.
+	const bpiCredit = cardThemeFor('BPI', 'credit', '', 'credit');
+	assert.equal(bpiCredit.c2, '#8e0f13');
 });

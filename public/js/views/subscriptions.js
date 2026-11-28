@@ -3,7 +3,7 @@
 import { CADENCE_LABELS, formatDateHuman, formatMoney } from '../lib/dates.js';
 import { catalogCategories } from '../catalog.js';
 import { timezoneOptions } from '../lib/timezones.js';
-import { DEFAULT_APPEARANCE, FONTS, THEMES } from '../lib/themes.js';
+import { ACCENTS, COLOR_MODES, DEFAULT_APPEARANCE, FONTS } from '../lib/themes.js';
 import {
 	MAX_DISPLAY_NAME,
 	MAX_GROUP_NAME_LENGTH,
@@ -105,7 +105,7 @@ export function dashboardView({
 	const canceled = subscriptions.filter((s) => s.status === 'canceled');
 	return `${backLink('#/more', 'More')}<div class="page-head">
 		<div>
-			<p class="eyebrow">Subscriptions</p>
+			
 			<h1>Recurring costs</h1>
 			<p class="muted">Everything renewing or expiring, sorted by what needs attention first.</p>
 		</div>
@@ -222,7 +222,7 @@ export function formView({ sub, methods, groups = [], catalog, today, duplicate 
 		: '';
 	return `${backLink('#/subscriptions', 'Subscriptions')}<div class="page-head">
 		<div>
-			<p class="eyebrow">Subscriptions</p>
+			
 			<h1>${editing ? 'Edit subscription' : 'Add subscription'}</h1>
 			<p class="muted">All values are stored on this device. Prices are in Philippine pesos.</p>
 		</div>
@@ -338,7 +338,7 @@ export function formView({ sub, methods, groups = [], catalog, today, duplicate 
 
 export function catalogView({ catalog, today }) {
 	if (!catalog) {
-		return `${backLink('#/more', 'More')}<div class="page-head"><div><p class="eyebrow">Subscriptions</p><h1>Catalog</h1><p class="muted">Plan prices are bundled with the app.</p></div></div>
+		return `${backLink('#/more', 'More')}<div class="page-head"><div><h1>Catalog</h1><p class="muted">Plan prices are bundled with the app.</p></div></div>
 		<section class="panel"><div class="empty"><h3>Catalog unavailable</h3><p class="muted">The bundled plan catalog could not be loaded. You can still add subscriptions manually.</p><p><a class="btn btn-primary" href="#/add">Add manually</a></p></div></section>`;
 	}
 	const categories = catalogCategories(catalog);
@@ -381,7 +381,7 @@ export function catalogView({ catalog, today }) {
 		? `USD prices converted at ₱${Number(catalog.fx.rate).toFixed(2)} (${esc(catalog.fx.fetchedAt)}).`
 		: '';
 	return `${backLink('#/more', 'More')}<div class="page-head">
-		<div><p class="eyebrow">Subscriptions</p><h1>Plan catalog</h1><p class="muted">Public plan prices for mainstream platforms, normalized to PHP. ${esc(
+		<div><h1>Plan catalog</h1><p class="muted">Public plan prices for mainstream platforms, normalized to PHP. ${esc(
 			fx
 		)}</p></div>
 	</div>
@@ -472,7 +472,7 @@ export function groupsView({ groups, subscriptions, methods, today }) {
 		: '';
 	return `${backLink('#/more', 'More')}<div class="page-head">
 		<div>
-			<p class="eyebrow">Subscriptions</p>
+			
 			<h1>Groups</h1>
 			<p class="muted">Split subscriptions into lists such as Cars, Home, or Family, and see which payment method pays what.</p>
 		</div>
@@ -509,9 +509,10 @@ export function settingsView({ settings, catalog, stats, notifyPermission, subsc
 				catalog.region
 			)}`
 		: 'Catalog unavailable';
-	const theme = THEMES.find((entry) => entry.id === (settings.theme || DEFAULT_APPEARANCE.theme));
+	const theme = COLOR_MODES.find((entry) => entry.id === (settings.colorMode || DEFAULT_APPEARANCE.colorMode));
+	const accent = ACCENTS.find((entry) => entry.id === (settings.accent || DEFAULT_APPEARANCE.accent));
 	const font = FONTS.find((entry) => entry.id === (settings.font || DEFAULT_APPEARANCE.font));
-	return `${backLink('#/more', 'More')}<div class="page-head"><div><p class="eyebrow">More</p><h1>Settings</h1><p class="muted">Everything is stored in this browser profile on this device.</p></div></div>
+	return `${backLink('#/more', 'More')}<div class="page-head"><div><h1>Settings</h1><p class="muted">Everything is stored in this browser profile on this device.</p></div></div>
 	<section class="panel">
 		<div class="panel-head"><h2>Profile</h2></div>
 		<form class="stack" data-form="settings">
@@ -530,9 +531,9 @@ export function settingsView({ settings, catalog, stats, notifyPermission, subsc
 	</section>
 	<section class="panel">
 		<div class="panel-head"><h2>Appearance</h2><a class="link" href="#/appearance">Change</a></div>
-		<p class="muted small">${esc(theme?.name || 'Ivory')} theme · ${esc(
-			font?.name || 'Poppins'
-		)} font. Pick from five palettes or set your own accent and background.</p>
+		<p class="muted small">${esc(theme?.name || 'System')} theme · ${esc(
+			accent?.name || 'Blue'
+		)} accent · ${esc(font?.name || 'Inter')} font. Mode follows the phone unless you pick one.</p>
 		<a class="btn" href="#/appearance">${icon('sparkles')} Open appearance</a>
 	</section>
 	<section class="panel">

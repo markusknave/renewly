@@ -136,7 +136,7 @@ export function insightsView({ insights, goalRows = [], chat = [], methods = [] 
 	const month = insights.month;
 	const topCategory = insights.topCategory;
 	return `<div class="page-head">
-		<div><p class="eyebrow">Insights</p><h1>Your local analyst</h1><p class="muted">Recommendations and forecasts computed from this device's records. No internet, no learning, no data collection.</p></div>
+		<div><h1>Your local analyst</h1><p class="muted">Recommendations and forecasts computed from this device's records. No internet, no learning, no data collection.</p></div>
 	</div>
 
 	<section class="privacy-banner">
